@@ -25,6 +25,11 @@ public class UserService {
     private final JwtUtil jwtUtil;
 
     public void register(RegisterDTO dto) {
+        if (dto.getUsername().strip().length() < 3 || !dto.getPassword().equals(dto.getPassword().strip())
+                || dto.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException(400, "用户名至少 3 位，密码首尾不能有空格且最多 72 字节");
+        }
+        dto.setUsername(dto.getUsername().strip());
         Long count = userMapper.selectCount(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
                         .eq(User::getUsername, dto.getUsername()));
@@ -35,13 +40,23 @@ public class UserService {
         User user = new User();
         user.setUsername(dto.getUsername());
         user.setPassword(BCrypt.hashpw(dto.getPassword(), BCrypt.gensalt()));
-        user.setNickname(StringUtils.hasText(dto.getNickname()) ? dto.getNickname() : dto.getUsername());
+        user.setNickname(StringUtils.hasText(dto.getNickname()) ? dto.getNickname().strip() : dto.getUsername());
         user.setRole("USER");
         user.setStatus(1);
         LocalDateTime now = LocalDateTime.now();
         user.setCreateTime(now);
         user.setUpdateTime(now);
-        userMapper.insert(user);
+        try {
+            userMapper.insert(user);
+        } catch (org.springframework.dao.DuplicateKeyException duplicate) {
+            throw new BusinessException(409, "用户名已存在");
+        }
+    }
+
+    public void requestAdmin() {
+        if (userMapper.requestAdmin(UserContext.getUserId()) != 1) {
+            throw new BusinessException(409, "申请状态已变化，请重新登录查看");
+        }
     }
 
     public LoginVO login(LoginDTO dto) {
@@ -71,7 +86,11 @@ public class UserService {
         User user = UserContext.get();
         user.setNickname(nickname);
         user.setUpdateTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        User patch = new User();
+        patch.setId(user.getId());
+        patch.setNickname(nickname);
+        patch.setUpdateTime(user.getUpdateTime());
+        userMapper.updateById(patch);
         return toUserVO(user);
     }
 
@@ -81,6 +100,7 @@ public class UserService {
         vo.setUsername(user.getUsername());
         vo.setNickname(user.getNickname());
         vo.setRole(user.getRole());
+        vo.setAdminRequest(user.getAdminRequest());
         vo.setSuperAdmin(user.getSuperAdmin());
         return vo;
     }

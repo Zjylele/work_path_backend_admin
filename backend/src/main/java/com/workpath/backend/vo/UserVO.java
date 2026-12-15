@@ -13,6 +13,8 @@ public class UserVO {
 
     private String role;
 
+    private String adminRequest;
+
     /** 是否超级管理员：1=是，0=否 */
     private Integer superAdmin;
 

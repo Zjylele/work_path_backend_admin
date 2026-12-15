@@ -38,6 +38,12 @@ public class AdminController {
 
     private final AdminService adminService;
 
+    @PutMapping("/users/{id}/admin-request")
+    public Result<Void> reviewAdmin(@PathVariable Long id, @RequestParam boolean approve) {
+        adminService.reviewAdmin(id, approve);
+        return Result.success();
+    }
+
     @Operation(summary = "用户列表")
     @GetMapping("/users")
     public Result<PageVO<AdminUserVO>> users(

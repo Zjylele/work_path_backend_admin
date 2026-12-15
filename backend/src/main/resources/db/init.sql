@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   `password`    VARCHAR(100) NOT NULL COMMENT 'BCrypt 加密后的密码',
   `nickname`    VARCHAR(50)  DEFAULT NULL COMMENT '昵称',
   `role`        VARCHAR(20)  NOT NULL DEFAULT 'USER' COMMENT '角色：USER=手机端,ADMIN=管理端',
+  `admin_request` VARCHAR(12) NOT NULL DEFAULT 'NONE',
   `super_admin` TINYINT      NOT NULL DEFAULT 0 COMMENT '是否超级管理员：1=是（可授予/撤销管理员、可删除用户）',
   `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1=正常,0=禁用',
   `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

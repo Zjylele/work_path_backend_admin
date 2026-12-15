@@ -52,6 +52,12 @@ public class UserController {
         return Result.success(userService.updateProfile(dto.getNickname()));
     }
 
+    @PostMapping("/admin-request")
+    public Result<Void> requestAdmin() {
+        userService.requestAdmin();
+        return Result.success();
+    }
+
     @Operation(summary = "退出登录")
     @PostMapping("/logout")
     public Result<Void> logout() {
