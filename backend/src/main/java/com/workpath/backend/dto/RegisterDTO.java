@@ -15,6 +15,7 @@ public class RegisterDTO {
     @Size(min = 6, max = 50, message = "密码长度需为 6~50 位")
     private String password;
 
+    @Size(max = 50, message = "昵称最多 50 位")
     private String nickname;
 
 }

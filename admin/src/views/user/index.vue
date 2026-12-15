@@ -32,6 +32,12 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="管理权限申请" width="130">
+        <template #default="{ row }">
+          <el-tag v-if="row.adminRequest === 'PENDING'" type="warning">待审核</el-tag>
+          <span v-else>{{ { APPROVED: '已通过', REJECTED: '已拒绝' }[row.adminRequest] || '—' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'info'">
@@ -54,7 +60,12 @@
             重置密码
           </el-button>
           <template v-if="isSuperAdmin && row.id !== currentUserId && row.superAdmin !== 1">
+            <template v-if="row.adminRequest === 'PENDING'">
+              <el-button link type="success" :disabled="!row.status" @click="review(row, true)">通过</el-button>
+              <el-button link type="danger" :disabled="!row.status" @click="review(row, false)">拒绝</el-button>
+            </template>
             <el-button
+              v-else
               link
               :type="row.role === 'ADMIN' ? 'info' : 'success'"
               @click="handleToggleRole(row)"
@@ -98,6 +109,23 @@ import {
   changeUserRole
 } from '@/api/admin'
 import { useUserStore } from '@/store/user'
+
+import request from '@/utils/request'
+
+async function review(row, approve) {
+  const action = approve ? '通过申请并授予管理员权限' : '拒绝申请'
+  try {
+    await ElMessageBox.confirm('用户「' + row.username + '」：确认' + action + '？', '管理权限审核')
+  } catch {
+    return
+  }
+  try {
+    await request.put('/admin/users/' + row.id + '/admin-request', null, { params: { approve } })
+    ElMessage.success('已处理')
+  } finally {
+    await fetchList()
+  }
+}
 
 const userStore = useUserStore()
 // 仅超级管理员可删除用户、授予/撤销管理员

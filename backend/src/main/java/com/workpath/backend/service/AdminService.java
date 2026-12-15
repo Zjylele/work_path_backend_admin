@@ -56,20 +56,34 @@ public class AdminService {
         return userMapper.selectAdminUsers(new Page<>(page, pageSize), keyword);
     }
 
+    @Transactional
+    public void reviewAdmin(Long id, boolean approve) {
+        User operator = UserContext.get();
+        if (operator == null || !isSuperAdmin(operator) || id.equals(operator.getId())) {
+            throw new BusinessException(403, "仅超级管理员可审核其他用户");
+        }
+        User target = getUserOrThrow(id);
+        if (userMapper.reviewAdmin(id, approve ? "APPROVED" : "REJECTED", approve ? "ADMIN" : "USER") != 1) {
+            throw new BusinessException(409, "账号已禁用或申请已处理，请刷新");
+        }
+        recordLog(approve ? "ROLE_GRANT" : "ROLE_REJECT", "USER", id, target.getUsername(),
+                approve ? "通过管理员申请" : "拒绝管理员申请");
+    }
+
     public void updateUserStatus(Long id, Integer status) {
         User user = getUserOrThrow(id);
-        user.setStatus(status);
-        user.setUpdateTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        User patch = userPatch(id);
+        patch.setStatus(status);
+        userMapper.updateById(patch);
         recordLog(status == 0 ? "USER_DISABLE" : "USER_ENABLE",
                 "USER", user.getId(), user.getUsername(), null);
     }
 
     public void resetPassword(Long id, String password) {
         User user = getUserOrThrow(id);
-        user.setPassword(BCrypt.hashpw(password, BCrypt.gensalt()));
-        user.setUpdateTime(LocalDateTime.now());
-        userMapper.updateById(user);
+        User patch = userPatch(id);
+        patch.setPassword(BCrypt.hashpw(password, BCrypt.gensalt()));
+        userMapper.updateById(patch);
         recordLog("PASSWORD_RESET", "USER", user.getId(), user.getUsername(), null);
     }
 
@@ -125,12 +139,20 @@ public class AdminService {
             throw new BusinessException(ResultCode.BAD_REQUEST.getCode(), "禁用的账号不能授予管理员");
         }
 
-        target.setRole(role);
-        target.setUpdateTime(LocalDateTime.now());
-        userMapper.updateById(target);
+        User patch = userPatch(id);
+        patch.setRole(role);
+        patch.setAdminRequest("NONE");
+        userMapper.updateById(patch);
         recordLog("ADMIN".equals(role) ? "ROLE_GRANT" : "ROLE_REVOKE",
                 "USER", target.getId(), target.getUsername(),
                 "ADMIN".equals(role) ? "授予管理员" : "撤销管理员");
+    }
+
+    private User userPatch(Long id) {
+        User patch = new User();
+        patch.setId(id);
+        patch.setUpdateTime(LocalDateTime.now());
+        return patch;
     }
 
     private boolean isSuperAdmin(User user) {

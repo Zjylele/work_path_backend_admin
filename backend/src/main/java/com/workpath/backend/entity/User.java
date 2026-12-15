@@ -24,6 +24,8 @@ public class User {
 
     private String role;
 
+    private String adminRequest;
+
     /** 是否超级管理员：1=是（可授予/撤销管理员、可删除用户），0=否 */
     private Integer superAdmin;
 
